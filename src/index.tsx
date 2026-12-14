@@ -35,6 +35,7 @@ const Content: VFC<{ serverAPI: ServerAPI }> = ({}) => {
   const {
     activeSound,
     gamesRunning,
+    isDesktopUIMode,
     soundPacks,
     menuMusic,
     legacyEnabled,
@@ -57,7 +58,8 @@ const Content: VFC<{ serverAPI: ServerAPI }> = ({}) => {
       (key, val) => setGlobalState(key, val),
       gamesRunning,
       soundPacks,
-      musicVolume
+      musicVolume,
+      isDesktopUIMode
     );
   }
 
@@ -402,7 +404,7 @@ export default definePlugin((serverApi: ServerAPI) => {
       setGlobalState("musicVolume", configMusicVolume);
       setGlobalState("legacyEnabled", configLegacyEnabled);
 
-      const { soundPacks } = state.getPublicState();
+      const { soundPacks, isDesktopUIMode } = state.getPublicState();
 
       // Plays menu music initially only if legacy settings are enabled
       if (configLegacyEnabled)
@@ -412,7 +414,8 @@ export default definePlugin((serverApi: ServerAPI) => {
           setGlobalState,
           [],
           soundPacks,
-          configMusicVolume
+          configMusicVolume,
+          isDesktopUIMode
         );
     });
   });
@@ -421,7 +424,7 @@ export default definePlugin((serverApi: ServerAPI) => {
     // SteamClient is something exposed by the SP tab of SteamUI, it's not a decky-frontend-lib thingy, but you can still call it normally
     // Refer to the SteamClient.d.ts or just console.log(SteamClient) to see all of it's methods
     SteamClient.GameSessions.RegisterForAppLifetimeNotifications((update: AppState) => {
-      const { menuMusic, selectedMusic, gamesRunning } = state.getPublicState();
+      const { menuMusic, selectedMusic, gamesRunning, isDesktopUIMode } = state.getPublicState();
       const setGlobalState = state.setGlobalState.bind(state);
       if (selectedMusic !== "None") {
         if (update.bRunning) {
@@ -438,7 +441,7 @@ export default definePlugin((serverApi: ServerAPI) => {
           setGlobalState("gamesRunning", filteredGames);
 
           // I'm re-using the filter here because I don't believe the getPublicState() method will update the values if they are changed
-          if (filteredGames.length === 0) {
+          if (filteredGames.length === 0 && !isDesktopUIMode) {
             if (menuMusic !== null) {
               menuMusic.play();
             }
@@ -446,6 +449,25 @@ export default definePlugin((serverApi: ServerAPI) => {
         }
       }
     });
+
+  // Decky keeps running when Steam is in its desktop UI (e.g. switching from Gaming Mode to a desktop session
+  // without restarting Steam, or closing Big Picture), so the menu music has to follow the UI mode
+  // EUIMode: 4 = GamePad (Big Picture / Gaming Mode), 7 = Desktop
+  function onUIModeChanged(mode: number) {
+    const isDesktopUIMode = mode === 7;
+    const { menuMusic, gamesRunning, isDesktopUIMode: wasDesktopUIMode } = state.getPublicState();
+    // Only react to actual changes, so a repeated notification doesn't resume music that was paused on purpose
+    if (isDesktopUIMode === wasDesktopUIMode) return;
+    state.setGlobalState("isDesktopUIMode", isDesktopUIMode);
+    if (menuMusic == null) return;
+    if (isDesktopUIMode) {
+      menuMusic.pause();
+    } else if (gamesRunning.length === 0) {
+      menuMusic.play();
+    }
+  }
+  SteamClient.UI.GetUIMode().then(onUIModeChanged);
+  const UIModeRegistrar = SteamClient.UI.RegisterForUIModeChanged(onUIModeChanged);
 
   serverApi.routerHook.addRoute("/audiopack-manager", () => (
     <GlobalStateContextProvider globalStateClass={state}>
@@ -478,6 +500,7 @@ export default definePlugin((serverApi: ServerAPI) => {
       soundPatchInstance.unpatch();
       volumePatchInstance.unpatch();
       AppStateRegistrar.unregister();
+      UIModeRegistrar.unregister();
     },
   };
 });

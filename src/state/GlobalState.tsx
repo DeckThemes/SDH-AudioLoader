@@ -47,6 +47,7 @@ interface PublicGlobalState {
   soundVolume: number;
   musicVolume: number;
   gamesRunning: Number[];
+  isDesktopUIMode: boolean;
   activeSound: string;
   soundPacks: Pack[];
   selectedMusic: string;
@@ -144,6 +145,7 @@ export class GlobalState {
   private soundVolume: number = 1;
   private musicVolume: number = 0.5;
   private gamesRunning: Number[] = [];
+  private isDesktopUIMode: boolean = false;
   private activeSound: string = "Default";
   private soundPacks: Pack[] = [];
   private selectedMusic: string = "None";
@@ -178,6 +180,7 @@ export class GlobalState {
       soundVolume: this.soundVolume,
       musicVolume: this.musicVolume,
       gamesRunning: this.gamesRunning,
+      isDesktopUIMode: this.isDesktopUIMode,
       activeSound: this.activeSound,
       soundPacks: this.soundPacks,
       selectedMusic: this.selectedMusic,
