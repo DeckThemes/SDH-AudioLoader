@@ -21,6 +21,11 @@ declare namespace SteamClient {
       callback: (appState: AppState) => any
     ): RegisteredEvent;
   };
+  const UI: {
+    // Resolves to an EUIMode value (4 = GamePad / Big Picture, 7 = Desktop)
+    GetUIMode(): Promise<number>;
+    RegisterForUIModeChanged(callback: (mode: number) => any): RegisteredEvent;
+  };
   const BrowserView: {
     Create(): any;
     CreatePopup(): any;

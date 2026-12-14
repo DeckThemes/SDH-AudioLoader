@@ -19,7 +19,8 @@ export function changeMenuMusic(
   setGlobalState: (key: string, value: any) => void,
   gamesRunning: any,
   soundPacks: Pack[],
-  musicVolume: number
+  musicVolume: number,
+  isDesktopUIMode: boolean = false
 ) {
   setGlobalState("selectedMusic", newMusic);
 
@@ -52,12 +53,13 @@ export function changeMenuMusic(
         newMenuMusic.currentTime = 0;
         newMenuMusic.src = musicFilePath;
         newMenuMusic.onended = null;
-        playAndLoopMenuMusic();
+        playAndLoopMenuMusic(true);
       }
       newMenuMusic = new Audio(introFilePath);
       newMenuMusic.onended = handleIntroEnd;
       newMenuMusic.volume = musicVolume;
-      newMenuMusic.play();
+      // In the desktop UI the music is only prepared, the UI mode listener starts it once Big Picture / Gaming Mode is back
+      if (!isDesktopUIMode) newMenuMusic.play();
       createWindowObject(newMenuMusic);
     } else {
       newMenuMusic = new Audio(musicFilePath);
@@ -65,7 +67,8 @@ export function changeMenuMusic(
     }
 
     function playAndLoopMenuMusic(wasFromIntro: boolean = false) {
-      newMenuMusic.play();
+      // The intro only ends if it was audible, so the loop always follows it
+      if (wasFromIntro || !isDesktopUIMode) newMenuMusic.play();
       newMenuMusic.loop = true;
       // If someone has changed the volume before the intro ended, this would overwrite it with the original as this function does not have up to date data
       if (!wasFromIntro) {
