@@ -19,6 +19,7 @@ import { RiFolderMusicFill } from "react-icons/ri";
 import * as api from "./api";
 import { Permissions } from "./apiTypes";
 import { changeMenuMusic } from "./audioPlayers";
+import { DeckSound } from "./classes";
 import { AudioParent } from "./gamepadAudioFinder";
 import {
   ExpandedViewPage,
@@ -357,7 +358,8 @@ export default definePlugin((serverApi: ServerAPI) => {
           newSoundURL = args[0];
           break;
         default:
-          const soundName = args[0].slice(8);
+          // Older Steam builds pass "/sounds/x.wav", newer (Vite) ones pass "https://steamloopback.host/sounds/x.wav"
+          const soundName = new URL(args[0], "https://steamloopback.host").pathname.split("/").pop() as DeckSound;
           const currentPack = soundPacks.find((e) => e.name === activeSound);
           // Ignore check
           if (currentPack?.ignore.includes(soundName)) {
